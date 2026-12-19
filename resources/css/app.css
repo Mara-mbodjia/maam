@@ -1,0 +1,98 @@
+/* Montserrat auto-hébergée (aucune requête vers un service tiers) */
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/montserrat/latin-800.css';
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+/* Charte graphique MAAM v1.1 */
+@theme {
+    --font-sans: 'Montserrat', Arial, ui-sans-serif, system-ui, sans-serif;
+    --color-marine: #09273F;
+    --color-marine-700: #0f3756;
+    --color-terre: #B4532A;
+    --color-terre-claire: #D8774E;
+    --color-acier: #5B6770;
+    --color-sable: #F3EFE8;
+    --color-trait: #E3DED5;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { @apply bg-white font-sans text-marine antialiased; font-size: 1.0625rem; line-height: 1.6; }
+    h1, h2, h3 { @apply text-marine; text-wrap: balance; }
+    p { text-wrap: pretty; }
+    :focus-visible { outline: 3px solid var(--color-terre); outline-offset: 3px; }
+    ::selection { background: var(--color-terre); color: #fff; }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+}
+
+@layer components {
+    .conteneur { @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8; }
+    .texte { max-width: 68ch; }
+
+    /* Surtitre en capitales, terre cuite */
+    .surtitre { @apply text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-terre; }
+
+    /* Filet terre cuite : 3 px, aligné à gauche */
+    .filet { @apply block h-[3px] w-14 bg-terre; }
+    .filet-clair { @apply block h-[3px] w-14 bg-terre-claire; }
+
+    /* Puce « plaque » devant les intertitres */
+    .intertitre { @apply relative pl-4 text-xl font-bold; }
+    .intertitre::before { content: ''; @apply absolute left-0 top-[0.2em] h-[1.05em] w-[5px] bg-terre; }
+
+    .titre-section { @apply text-[1.75rem] leading-tight font-extrabold sm:text-[2.25rem]; }
+
+    /* Aplat sable : encadrés, résumés, conclusions */
+    .encadre { @apply border-l-4 border-terre bg-sable p-6 sm:p-8; }
+
+    .btn { @apply inline-flex whitespace-nowrap min-h-12 items-center justify-center gap-2 px-6 py-3 text-[0.95rem] font-semibold transition-colors duration-200; }
+    .btn-primaire { @apply bg-terre text-white hover:bg-[#9a4523]; }
+    .btn-contour { @apply border-2 border-marine text-marine hover:bg-marine hover:text-white; }
+    .btn-contour-clair { @apply border-2 border-white text-white hover:bg-white hover:text-marine; }
+
+    .lien-fleche { @apply inline-flex items-center gap-2 font-semibold text-terre; }
+    .lien-fleche svg { @apply transition-transform duration-200; }
+    .lien-fleche:hover svg { transform: translateX(4px); }
+
+    .champ { @apply mt-1.5 block w-full border border-[#c9c3b8] bg-white px-4 py-3 text-base text-marine transition-colors placeholder:text-acier/70 focus:border-marine focus:outline-none focus:ring-2 focus:ring-marine/20; }
+    .champ[aria-invalid='true'] { @apply border-terre; }
+    .label { @apply block text-[0.95rem] font-semibold text-marine; }
+
+    /* Contenu riche (pages légales) */
+    .prose-maam h2 { @apply relative mt-10 mb-3 pl-4 text-xl font-bold; }
+    .prose-maam h2::before { content: ""; @apply absolute left-0 top-[0.2em] h-[1.05em] w-[5px] bg-terre; }
+    .prose-maam p { @apply mb-4 text-marine/90; }
+    .prose-maam ul { @apply mb-4 list-disc pl-6; }
+    .prose-maam a { @apply text-terre underline; }
+}
+
+/* Apparition douce au défilement (désactivée si mouvements réduits) */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.reveal.est-visible { opacity: 1; transform: none; }
+.no-js .reveal { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+
+/* Carte service : image qui s'avance légèrement, filet qui s'étire */
+.carte-service img { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.carte-service:hover img { transform: scale(1.04); }
+.carte-service .filet { transition: width .35s ease; }
+.carte-service:hover .filet { width: 5.5rem; }
+
+/* Comparateur avant / après */
+.comparateur { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; }
+.comparateur .apres { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos, 50%)); }
+.comparateur .poignee { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 3px; background: #fff; transform: translateX(-50%); pointer-events: none; }
+.comparateur .poignee span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.comparateur input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.comparateur:has(input:focus-visible) .poignee span { outline: 3px solid var(--color-terre-claire); outline-offset: 2px; }
+
+/* Barre d'actions mobile : laisse la place en bas de page */
+@media (max-width: 1023px) { body { padding-bottom: 4.25rem; } }
