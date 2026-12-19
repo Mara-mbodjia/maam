@@ -54,23 +54,36 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      # « ssh » (rsync + commandes directes) ou « ftp » (FTPS + tâche cron cPanel)
+      MODE: ${{ vars.DEPLOIEMENT_MODE || 'ssh' }}
       # Dossier de l'application, relatif au dossier personnel du compte cPanel
       APP_DIR: ${{ vars.APP_DIR || 'maam_app' }}
       # Racine web du domaine (public_html pour le domaine principal)
       DOCROOT: ${{ vars.DOCROOT || 'public_html' }}
       # Binaire PHP en ligne de commande (vide = détection automatique de PHP 8.3+)
       PHP_BIN: ${{ vars.PHP_BIN }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Vérifier les secrets
+      - name: Vérifier la configuration
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          for v in SSH_HOST SSH_USER; do
+          case "$MODE" in
+            ssh) requis="SSH_HOST SSH_USER SSH_PRIVATE_KEY" ;;
+            ftp) requis="FTP_SERVER FTP_USERNAME FTP_PASSWORD" ;;
+            *) echo "::error::DEPLOIEMENT_MODE doit valoir ssh ou ftp (actuel : $MODE)"; exit 1 ;;
+          esac
+          for v in $requis; do
             [ -n "${!v}" ] || { echo "::error::Secret $v manquant (Settings > Secrets and variables > Actions)"; exit 1; }
           done
+          echo "Mode de déploiement : $MODE"
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -88,14 +101,15 @@ jobs:
           composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
           npm ci
           npm run build
-          rm -rf node_modules
+          rm -rf node_modules bootstrap/cache/*.php
 
+      # ---------------------------------------------------------------- SSH
       - name: Préparer SSH
+        if: env.MODE == 'ssh'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::Secret SSH_PRIVATE_KEY manquant"; exit 1; }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploiement && chmod 600 ~/.ssh/deploiement
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
@@ -114,7 +128,8 @@ jobs:
           EOF
           ssh cpanel "mkdir -p ~/$APP_DIR && echo Connexion SSH OK"
 
-      - name: Fichier .env de production
+      - name: Fichier .env de production (SSH)
+        if: env.MODE == 'ssh'
         env:
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         run: |
@@ -125,27 +140,83 @@ jobs:
             ssh cpanel "test -f ~/$APP_DIR/.env" || { echo "::error::Aucun .env sur le serveur : créer le secret ENV_PRODUCTION"; exit 1; }
           fi
 
-      - name: Envoyer les fichiers
+      - name: Envoyer les fichiers (SSH)
+        if: env.MODE == 'ssh'
         run: |
           # Conserver le réglage de version PHP que cPanel écrit dans .htaccess
-          ssh cpanel "sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' ~/$APP_DIR/public/.htaccess > ~/.maam-php-handler 2>/dev/null || true"
+          ssh cpanel "f=~/$APP_DIR/public/.htaccess; grep -q 'cPanel-generated handler' \$f 2>/dev/null && sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' \$f > ~/.maam-php-handler || true"
           rsync -az --delete \
             --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
             --exclude='docker/' --exclude='docs/' --exclude='Dockerfile' --exclude='docker-compose.yml' \
             --exclude='.env' --exclude='.env.*' --exclude='/storage/' --exclude='/public/storage' \
             --exclude='/public/.well-known/' --exclude='/public/cgi-bin/' --exclude='/bootstrap/cache/*.php' \
-            --exclude='database/*.sqlite' --exclude='.phpunit.result.cache' \
+            --exclude='database/*.sqlite' --exclude='.phpunit.result.cache' --exclude='.ftp-deploy-sync-state.json' \
             -e ssh ./ "cpanel:~/$APP_DIR/"
 
-      - name: Mettre en service
+      - name: Mettre en service (SSH)
+        if: env.MODE == 'ssh'
         run: |
           ssh cpanel "APP_DIR='$APP_DIR' DOCROOT='$DOCROOT' PHP_BIN='$PHP_BIN' bash ~/$APP_DIR/scripts/deploiement-cpanel.sh"
 
+      # ---------------------------------------------------------------- FTPS
+      - name: Préparer l'envoi (FTPS)
+        if: env.MODE == 'ftp'
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          [ -n "$ENV_PRODUCTION" ] || { echo "::error::Secret ENV_PRODUCTION manquant (obligatoire en mode ftp)"; exit 1; }
+          umask 077
+          printf '%s\n' "$ENV_PRODUCTION" > .env
+          # Demande de mise en service lue par la tâche cron (scripts/cron-deploiement.sh)
+          {
+            echo "DOCROOT='$DOCROOT'"
+            echo "PHP_BIN='$PHP_BIN'"
+            echo "VERSION='$GITHUB_SHA'"
+          } > .deploiement-demande
+
+      - name: Envoyer les fichiers (FTPS)
+        if: env.MODE == 'ftp'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: ${{ vars.FTP_PORT || 21 }}
+          local-dir: ./
+          server-dir: ./${{ vars.APP_DIR || 'maam_app' }}/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            node_modules/**
+            tests/**
+            docker/**
+            docs/**
+            Dockerfile
+            docker-compose.yml
+            .env.*
+            storage/**
+            public/storage
+            public/storage/**
+            bootstrap/cache/*.php
+            database/*.sqlite
+            .phpunit.result.cache
+
+      - name: Attendre la mise en service (tâche cron)
+        if: env.MODE == 'ftp'
+        run: echo "Fichiers envoyés. La tâche cron cPanel applique la mise à jour dans la minute qui suit (journal : $APP_DIR/storage/logs/deploiement.log)."
+
+      # ---------------------------------------------------------------- Contrôle
       - name: Contrôle du site
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         if: env.SITE_URL != ''
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' -L "$SITE_URL")
-          echo "Réponse de $SITE_URL : $code"
-          [ "$code" = "200" ]
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$SITE_URL" || true)
+            echo "Essai $i : $SITE_URL répond $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          exit 1
