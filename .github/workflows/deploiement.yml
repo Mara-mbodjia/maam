@@ -143,15 +143,32 @@ jobs:
       - name: Envoyer les fichiers (SSH)
         if: env.MODE == 'ssh'
         run: |
-          # Conserver le réglage de version PHP que cPanel écrit dans .htaccess
-          ssh cpanel "f=~/$APP_DIR/public/.htaccess; grep -q 'cPanel-generated handler' \$f 2>/dev/null && sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' \$f > ~/.maam-php-handler || true"
-          rsync -az --delete \
-            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
-            --exclude='docker/' --exclude='docs/' --exclude='Dockerfile' --exclude='docker-compose.yml' \
-            --exclude='.env' --exclude='.env.*' --exclude='/storage/' --exclude='/public/storage' \
-            --exclude='/public/.well-known/' --exclude='/public/cgi-bin/' --exclude='/bootstrap/cache/*.php' \
-            --exclude='database/*.sqlite' --exclude='.phpunit.result.cache' --exclude='.ftp-deploy-sync-state.json' \
-            -e ssh ./ "cpanel:~/$APP_DIR/"
+          # Le serveur n'a pas rsync : archive tar envoyée par SSH dans un dossier neuf,
+          # puis bascule (les fichiers supprimés du dépôt disparaissent aussi du serveur).
+          tar -czf /tmp/maam.tar.gz \
+            --exclude='./.git' --exclude='./.github' --exclude='./node_modules' --exclude='./tests' \
+            --exclude='./docker' --exclude='./docs' --exclude='./Dockerfile' --exclude='./docker-compose.yml' \
+            --exclude='./.env' --exclude='./.env.*' --exclude='./storage' --exclude='./public/storage' \
+            --exclude='./database/*.sqlite' --exclude='./.phpunit.result.cache' .
+          ls -lh /tmp/maam.tar.gz
+          ssh cpanel "rm -rf ~/$APP_DIR.nouveau && mkdir -p ~/$APP_DIR.nouveau && tar -xzf - -C ~/$APP_DIR.nouveau" < /tmp/maam.tar.gz
+          ssh cpanel bash -s -- "$APP_DIR" <<'EOS'
+          set -euo pipefail
+          APP="$HOME/$1"; NEUF="$HOME/$1.nouveau"
+          f="$APP/public/.htaccess"
+          if grep -q 'cPanel-generated handler' "$f" 2>/dev/null; then
+            sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' "$f" > "$HOME/.maam-php-handler"
+          fi
+          # Éléments persistants repris de la version en ligne
+          [ -f "$APP/.env" ] && cp -p "$APP/.env" "$NEUF/.env"
+          [ -d "$APP/storage" ] && mv "$APP/storage" "$NEUF/storage"
+          [ -d "$APP/public/.well-known" ] && mv "$APP/public/.well-known" "$NEUF/public/.well-known"
+          rm -rf "$APP.ancien"
+          [ -d "$APP" ] && mv "$APP" "$APP.ancien"
+          mv "$NEUF" "$APP"
+          rm -rf "$APP.ancien"
+          echo "Fichiers en place dans $APP"
+          EOS
 
       - name: Mettre en service (SSH)
         if: env.MODE == 'ssh'

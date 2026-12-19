@@ -4,7 +4,7 @@
 
 1. lance les tests ;
 2. s'ils passent, construit la version de production (dépendances PHP sans outils de développement, CSS/JS compilés) ;
-3. l'envoie dans `~/maam_app` sur le serveur, par SSH (rsync) ou par FTPS ;
+3. l'envoie dans `~/maam_app` sur le serveur, par SSH (archive tar, le serveur n'ayant pas rsync) ou par FTPS ;
 4. exécute `scripts/deploiement-cpanel.sh` (directement en SSH, ou via une tâche cron cPanel en FTPS) : mise à jour de la base, contenu initial, caches.
 
 `~/public_html` devient un lien vers `~/maam_app/public` (l'ancien contenu est conservé dans `public_html.avant-maam-…`). Les fichiers envoyés depuis l'administration et les photos des demandes restent dans `~/maam_app/storage`, jamais écrasé.
@@ -47,7 +47,7 @@ Le workflow sait déployer de deux façons ; choisir avec la variable GitHub `DE
 | | **SSH** (`ssh`, par défaut) | **FTPS** (`ftp`, comme le guide Wanekoo) |
 |---|---|---|
 | Prérequis | accès SSH sur le compte cPanel | un compte FTP + une tâche cron |
-| Envoi | rsync, rapide | FTPS, plus lent au premier envoi (dossier `vendor`) |
+| Envoi | archive tar par SSH, rapide | FTPS, plus lent au premier envoi (dossier `vendor`) |
 | Mise à jour de la base, caches | immédiate, par GitHub | dans la minute, par la tâche cron cPanel |
 
 ### Option A — SSH
