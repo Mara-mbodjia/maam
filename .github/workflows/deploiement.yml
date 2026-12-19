@@ -222,7 +222,8 @@ jobs:
 
       - name: Attendre la mise en service (tâche cron)
         if: env.MODE == 'ftp'
-        run: echo "Fichiers envoyés. La tâche cron cPanel applique la mise à jour dans la minute qui suit (journal : $APP_DIR/storage/logs/deploiement.log)."
+        run: |
+          echo "Fichiers envoyés. La tâche cron cPanel applique la mise à jour dans la minute qui suit (journal : $APP_DIR/storage/logs/deploiement.log)."
 
       # ---------------------------------------------------------------- Contrôle
       - name: Contrôle du site
