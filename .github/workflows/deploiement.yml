@@ -156,8 +156,8 @@ jobs:
           set -euo pipefail
           APP="$HOME/$1"; NEUF="$HOME/$1.nouveau"
           f="$APP/public/.htaccess"
-          if grep -q 'cPanel-generated handler' "$f" 2>/dev/null; then
-            sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' "$f" > "$HOME/.maam-php-handler"
+          if grep -q 'cPanel-generated' "$f" 2>/dev/null; then
+            sed -n -e '/# BEGIN cPanel-generated php ini directives/,/# END cPanel-generated php ini directives/p' -e '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' "$f" > "$HOME/.maam-php-handler"
           fi
           # Éléments persistants repris de la version en ligne
           [ -f "$APP/.env" ] && cp -p "$APP/.env" "$NEUF/.env"

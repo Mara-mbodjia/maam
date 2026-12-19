@@ -12,8 +12,8 @@ DEMANDE="$APP/.deploiement-demande"
 VERROU="$APP/.deploiement-en-cours"
 JOURNAL="$APP/storage/logs/deploiement.log"
 
-if grep -q "cPanel-generated handler" "$APP/public/.htaccess" 2>/dev/null; then
-    sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' \
+if grep -q "cPanel-generated" "$APP/public/.htaccess" 2>/dev/null; then
+    sed -n -e '/# BEGIN cPanel-generated php ini directives/,/# END cPanel-generated php ini directives/p' -e '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' \
         "$APP/public/.htaccess" > "$HOME/.maam-php-handler"
 fi
 

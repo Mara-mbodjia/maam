@@ -22,11 +22,6 @@ for ext in intl gd zip exif fileinfo pdo_mysql mbstring openssl; do
 done
 art() { "$PHP_BIN" artisan "$@"; }
 
-# --- Réglage de version PHP écrit par cPanel dans .htaccess (préservé entre deux déploiements) ---
-if [ -s "$HOME/.maam-php-handler" ] && ! grep -q "cPanel-generated handler" public/.htaccess; then
-    { echo; cat "$HOME/.maam-php-handler"; } >> public/.htaccess
-fi
-
 # --- Dossiers persistants ---
 mkdir -p storage/app/public storage/app/private storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
 chmod -R u+rwX,go-w storage bootstrap/cache
@@ -41,6 +36,12 @@ fi
 if [ ! -L "$WEB" ]; then
     if [ -d "$WEB" ]; then
         SAUVEGARDE="$WEB.avant-maam-$(date +%Y%m%d%H%M%S)"
+        # Blocs écrits par cPanel (version PHP 8.3, journal d'erreurs) : repris dans le nouveau .htaccess
+        if grep -q "cPanel-generated" "$WEB/.htaccess" 2>/dev/null; then
+            sed -n -e '/# BEGIN cPanel-generated php ini directives/,/# END cPanel-generated php ini directives/p' \
+                   -e '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' \
+                   "$WEB/.htaccess" > "$HOME/.maam-php-handler"
+        fi
         mv "$WEB" "$SAUVEGARDE"
         echo "Ancien $WEB déplacé dans $SAUVEGARDE"
         # Conserver les validations de certificat et cgi-bin de cPanel
@@ -48,6 +49,12 @@ if [ ! -L "$WEB" ]; then
     fi
     ln -s "$APP/public" "$WEB"
     echo "$WEB pointe maintenant vers $APP/public"
+fi
+
+# --- Réglages PHP écrits par cPanel dans .htaccess (préservés entre deux déploiements) ---
+if [ -s "$HOME/.maam-php-handler" ] && ! grep -q "cPanel-generated" public/.htaccess; then
+    { cat "$HOME/.maam-php-handler"; echo; cat public/.htaccess; } > public/.htaccess.tmp && mv public/.htaccess.tmp public/.htaccess
+    echo "Réglages PHP de cPanel repris dans public/.htaccess"
 fi
 
 # --- Mise à jour Laravel ---
