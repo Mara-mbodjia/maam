@@ -53,7 +53,8 @@ docker compose --env-file .env.docker --profile dev up -d --build
 
 ## Documentation
 
-- [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) — serveur, Docker, Nginx Proxy Manager, HTTPS, sauvegardes
+- [docs/DEPLOIEMENT_CPANEL.md](docs/DEPLOIEMENT_CPANEL.md) — **hébergement actuel** : déploiement automatique GitHub Actions vers cPanel (maam-ingenierie.sn)
+- [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) — variante VPS : Docker, Nginx Proxy Manager, HTTPS, sauvegardes
 - [docs/DOCUMENTATION_TECHNIQUE.md](docs/DOCUMENTATION_TECHNIQUE.md) — architecture, choix techniques, sécurité, SEO
 - [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md) — guide de l'administration pour l'équipe MAAM
 

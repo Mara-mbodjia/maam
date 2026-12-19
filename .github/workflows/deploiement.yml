@@ -1,0 +1,151 @@
+# Tests puis déploiement automatique sur l'hébergement cPanel de MAAM INGÉNIERIE.
+# Déclenché à chaque push sur « main » (ou manuellement : onglet Actions > Run workflow).
+# Mise en place : docs/DEPLOIEMENT_CPANEL.md
+
+name: Tests et déploiement
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, gd, zip, exif, bcmath, pdo_sqlite
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+
+      - name: Tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test
+
+  deploiement:
+    name: Déploiement cPanel
+    needs: tests
+    # Activé quand la variable DEPLOIEMENT_ACTIF vaut « true » (une fois les secrets créés)
+    if: github.ref == 'refs/heads/main' && vars.DEPLOIEMENT_ACTIF == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      # Dossier de l'application, relatif au dossier personnel du compte cPanel
+      APP_DIR: ${{ vars.APP_DIR || 'maam_app' }}
+      # Racine web du domaine (public_html pour le domaine principal)
+      DOCROOT: ${{ vars.DOCROOT || 'public_html' }}
+      # Binaire PHP en ligne de commande (vide = détection automatique de PHP 8.3+)
+      PHP_BIN: ${{ vars.PHP_BIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets
+        run: |
+          for v in SSH_HOST SSH_USER; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v manquant (Settings > Secrets and variables > Actions)"; exit 1; }
+          done
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, gd, zip, exif, bcmath
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Construire la version de production
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          npm ci
+          npm run build
+          rm -rf node_modules
+
+      - name: Préparer SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::Secret SSH_PRIVATE_KEY manquant"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploiement && chmod 600 ~/.ssh/deploiement
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host cpanel
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploiement
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          EOF
+          ssh cpanel "mkdir -p ~/$APP_DIR && echo Connexion SSH OK"
+
+      - name: Fichier .env de production
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          if [ -n "$ENV_PRODUCTION" ]; then
+            printf '%s\n' "$ENV_PRODUCTION" | ssh cpanel "umask 077 && cat > ~/$APP_DIR/.env"
+            echo ".env mis à jour depuis le secret ENV_PRODUCTION"
+          else
+            ssh cpanel "test -f ~/$APP_DIR/.env" || { echo "::error::Aucun .env sur le serveur : créer le secret ENV_PRODUCTION"; exit 1; }
+          fi
+
+      - name: Envoyer les fichiers
+        run: |
+          # Conserver le réglage de version PHP que cPanel écrit dans .htaccess
+          ssh cpanel "sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' ~/$APP_DIR/public/.htaccess > ~/.maam-php-handler 2>/dev/null || true"
+          rsync -az --delete \
+            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
+            --exclude='docker/' --exclude='docs/' --exclude='Dockerfile' --exclude='docker-compose.yml' \
+            --exclude='.env' --exclude='.env.*' --exclude='/storage/' --exclude='/public/storage' \
+            --exclude='/public/.well-known/' --exclude='/public/cgi-bin/' --exclude='/bootstrap/cache/*.php' \
+            --exclude='database/*.sqlite' --exclude='.phpunit.result.cache' \
+            -e ssh ./ "cpanel:~/$APP_DIR/"
+
+      - name: Mettre en service
+        run: |
+          ssh cpanel "APP_DIR='$APP_DIR' DOCROOT='$DOCROOT' PHP_BIN='$PHP_BIN' bash ~/$APP_DIR/scripts/deploiement-cpanel.sh"
+
+      - name: Contrôle du site
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        if: env.SITE_URL != ''
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -L "$SITE_URL")
+          echo "Réponse de $SITE_URL : $code"
+          [ "$code" = "200" ]
