@@ -2,7 +2,9 @@
     $lien = 'relative whitespace-nowrap py-2 text-[0.93rem] font-semibold text-marine transition-colors hover:text-terre';
     $actif = fn ($r) => request()->routeIs($r) ? 'after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[3px] after:bg-terre' : '';
 @endphp
-<header data-entete class="sticky top-0 z-50 bg-white/95 backdrop-blur transition-shadow">
+<header data-entete class="sticky top-0 z-50 transition-shadow">
+    {{-- Fond flouté sur un calque à part : un backdrop-filter sur <header> enfermerait le menu mobile (position fixed) dans l'en-tête --}}
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-white/95 backdrop-blur"></div>
     <div class="conteneur flex h-[4.5rem] items-center justify-between gap-6 lg:h-20">
         {{-- Logo petit format couleur, sur fond blanc, zone de protection respectée --}}
         <a href="{{ route('accueil') }}" class="shrink-0 py-3" aria-label="MAAM INGÉNIERIE, retour à l’accueil">

@@ -9,7 +9,12 @@ if (boutonMenu && menu) {
         boutonMenu.setAttribute('aria-expanded', String(ouvert));
         menu.classList.toggle('hidden', !ouvert);
         document.body.classList.toggle('overflow-hidden', ouvert);
+        const libelle = boutonMenu.querySelector('.sr-only');
+        if (libelle) libelle.textContent = ouvert ? 'Fermer le menu' : 'Ouvrir le menu';
     };
+    // Fermer après un choix, et si l'écran repasse en format ordinateur
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => basculer(false)));
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', (e) => e.matches && basculer(false));
     boutonMenu.addEventListener('click', () => basculer(boutonMenu.getAttribute('aria-expanded') !== 'true'));
     document.addEventListener('keydown', (e) => e.key === 'Escape' && basculer(false));
 }
