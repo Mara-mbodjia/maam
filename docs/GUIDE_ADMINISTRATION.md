@@ -1,6 +1,6 @@
 # Guide de l'administration — MAAM INGÉNIERIE
 
-Adresse : **https://maam-ingenierie.com/admin**
+Adresse : **https://maam-ingenierie.sn/admin**
 
 ## 1. Première connexion et double authentification
 

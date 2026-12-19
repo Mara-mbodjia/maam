@@ -24,7 +24,19 @@ Au démarrage, le conteneur `app` attend la base, applique les migrations, insta
 - VPS Linux (Ubuntu 24.04 LTS conseillé), 2 Go de RAM minimum, au nom de MAAM INGÉNIERIE.
 - Installer Docker Engine + plugin Compose : <https://docs.docker.com/engine/install/ubuntu/>
 - Pare-feu : ouvrir **80** et **443**. Le port **81** (admin du proxy) ne doit être accessible qu'à l'équipe (règle par IP ou tunnel SSH : `ssh -L 8181:localhost:81 serveur`).
-- DNS (chez le registraire du domaine) : enregistrements **A** `maam-ingenierie.com` et `www.maam-ingenierie.com` vers l'IP du serveur.
+- Domaine **`maam-ingenierie.sn`** : à enregistrer **au nom de MAAM INGÉNIERIE** (titulaire et contact administratif) auprès d'un bureau d'enregistrement agréé par le NIC Sénégal (registre du .sn). Conserver les accès au compte du registraire dans le gestionnaire de mots de passe de MAAM.
+- DNS (zone du domaine chez le registraire) :
+
+  | Type | Nom | Valeur |
+  |---|---|---|
+  | A | `@` (maam-ingenierie.sn) | IP du serveur |
+  | A | `www` | IP du serveur |
+  | MX | `@` | serveurs de la messagerie choisie (Google Workspace, Microsoft 365, Zoho, hébergeur…) |
+  | TXT (SPF) | `@` | fourni par la messagerie, ex. `v=spf1 include:… ~all` |
+  | TXT (DKIM) | fourni par la messagerie | clé DKIM de la messagerie |
+  | TXT (DMARC) | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:contact@maam-ingenierie.sn` |
+
+  SPF, DKIM et DMARC sont indispensables pour que les e-mails du formulaire (envoyés depuis `site@maam-ingenierie.sn`) n'arrivent pas en indésirables. Attendre la propagation DNS (quelques minutes à 48 h) avant de demander le certificat HTTPS.
 
 ## 3. Installation
 
@@ -39,7 +51,7 @@ nano .env
 | Variable | Valeur |
 |---|---|
 | `APP_KEY` | `echo "base64:$(openssl rand -base64 32)"` (copier le résultat) |
-| `APP_URL` | `https://maam-ingenierie.com` |
+| `APP_URL` | `https://maam-ingenierie.sn` |
 | `DB_PASSWORD` | mot de passe aléatoire long (`openssl rand -base64 32`) |
 | `MAIL_*` | SMTP de la messagerie professionnelle de MAAM |
 | `MAAM_EMAIL_RECEPTION` | adresse qui reçoit les demandes (modifiable ensuite dans l'admin) |
@@ -56,7 +68,7 @@ docker compose logs -f app      # vérifier « Compte administrateur créé » p
 1. Ouvrir `http://IP_DU_SERVEUR:81` (ou via le tunnel SSH).
 2. Première connexion : créer le compte administrateur du proxy (e-mail MAAM, mot de passe fort). Les versions récentes demandent de le créer à l'écran ; les plus anciennes utilisent `admin@example.com` / `changeme`, à changer immédiatement.
 3. **Hosts → Proxy Hosts → Add Proxy Host**
-   - Domain Names : `maam-ingenierie.com`, `www.maam-ingenierie.com`
+   - Domain Names : `maam-ingenierie.sn`, `www.maam-ingenierie.sn`
    - Scheme : `http` — Forward Hostname : `web` — Forward Port : `80`
    - Cocher **Block Common Exploits** (laisser *Websockets* décoché)
 4. Onglet **SSL** : *Request a new SSL Certificate* (Let's Encrypt), e-mail MAAM, cocher **Force SSL**, **HTTP/2**, **HSTS** et accepter les conditions de Let's Encrypt.
@@ -67,17 +79,17 @@ docker compose logs -f app      # vérifier « Compte administrateur créé » p
    proxy_read_timeout 60s;
    ```
 
-6. Redirection `www` → domaine nu (facultatif) : retirer `www` du proxy host ci-dessus et créer **Hosts → Redirection Hosts** `www.maam-ingenierie.com` → `maam-ingenierie.com` (HTTP 301, SSL activé).
+6. Redirection `www` → domaine nu (facultatif) : retirer `www` du proxy host ci-dessus et créer **Hosts → Redirection Hosts** `www.maam-ingenierie.sn` → `maam-ingenierie.sn` (HTTP 301, SSL activé).
 
 Laravel fait confiance au proxy (`trustProxies`) : les liens et cookies sont générés en HTTPS.
 
 ## 5. Après la mise en ligne
 
-1. Se connecter sur `https://maam-ingenierie.com/admin`, activer la **double authentification** (obligatoire).
+1. Se connecter sur `https://maam-ingenierie.sn/admin`, activer la **double authentification** (obligatoire).
 2. Vider `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans `.env`, puis `docker compose up -d`.
 3. Administration → **Paramètres** : téléphone, WhatsApp, e-mails, plaquette, LinkedIn, vérification Google.
 4. Envoyer une demande d'essai depuis `/demander-un-avis` et vérifier la réception des deux e-mails.
-5. Déclarer le site dans Google Search Console et soumettre `https://maam-ingenierie.com/sitemap.xml`.
+5. Déclarer le site dans Google Search Console et soumettre `https://maam-ingenierie.sn/sitemap.xml`.
 
 ## 6. Mises à jour
 
