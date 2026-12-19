@@ -111,9 +111,15 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploiement && chmod 600 ~/.ssh/deploiement
+          # Retire les fins de ligne Windows (\r) éventuelles du copier-coller
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploiement && chmod 600 ~/.ssh/deploiement
+          if ! ssh-keygen -y -f ~/.ssh/deploiement > ~/.ssh/deploiement.pub 2>/dev/null; then
+            echo "::error::SSH_PRIVATE_KEY n'est pas une clé privée valide (copier tout le fichier maam_deploy, lignes BEGIN et END comprises ; pas le fichier .pub)"
+            exit 1
+          fi
+          echo "Empreinte de la clé utilisée : $(ssh-keygen -lf ~/.ssh/deploiement.pub)"
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           else
             ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
           fi
@@ -124,6 +130,7 @@ jobs:
             Port $SSH_PORT
             IdentityFile ~/.ssh/deploiement
             IdentitiesOnly yes
+            BatchMode yes
             ServerAliveInterval 30
           EOF
           ssh cpanel "mkdir -p ~/$APP_DIR && echo Connexion SSH OK"
@@ -134,7 +141,7 @@ jobs:
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         run: |
           if [ -n "$ENV_PRODUCTION" ]; then
-            printf '%s\n' "$ENV_PRODUCTION" | ssh cpanel "umask 077 && cat > ~/$APP_DIR/.env"
+            printf '%s\n' "$ENV_PRODUCTION" | tr -d '\r' | ssh cpanel "umask 077 && cat > ~/$APP_DIR/.env"
             echo ".env mis à jour depuis le secret ENV_PRODUCTION"
           else
             ssh cpanel "test -f ~/$APP_DIR/.env" || { echo "::error::Aucun .env sur le serveur : créer le secret ENV_PRODUCTION"; exit 1; }
@@ -183,7 +190,7 @@ jobs:
         run: |
           [ -n "$ENV_PRODUCTION" ] || { echo "::error::Secret ENV_PRODUCTION manquant (obligatoire en mode ftp)"; exit 1; }
           umask 077
-          printf '%s\n' "$ENV_PRODUCTION" > .env
+          printf '%s\n' "$ENV_PRODUCTION" | tr -d '\r' > .env
           # Demande de mise en service lue par la tâche cron (scripts/cron-deploiement.sh)
           {
             echo "DOCROOT='$DOCROOT'"
