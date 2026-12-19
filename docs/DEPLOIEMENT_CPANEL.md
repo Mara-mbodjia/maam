@@ -121,6 +121,25 @@ Suivre le journal : chaque étape doit être verte. Puis :
 4. Administration > **Paramètres** : coordonnées, e-mail de réception, plaquette.
 5. Envoyer une demande d'essai depuis `/demander-un-avis` et vérifier les deux e-mails.
 
+## Travailler sur la branche « maintenance »
+
+| Branche | Rôle | Ce que fait GitHub Actions |
+|---|---|---|
+| `maintenance` | Toutes les modifications en cours | Tests seulement, le site officiel n'est pas touché |
+| `main` | Site officiel https://maam-ingenierie.sn | Tests puis mise en ligne automatique |
+
+```bash
+git checkout maintenance
+# ... modifications ...
+git commit -am "Description de la modification"
+git push                       # tests sur GitHub, rien n'est mis en ligne
+```
+
+Après validation, mise en ligne :
+
+- **par GitHub** (conseillé) : *Pull requests* > *New pull request*, base `main` <- `maintenance`, attendre les tests verts, puis *Merge* ;
+- **en ligne de commande** : `git checkout main && git merge maintenance && git push && git checkout maintenance`.
+
 ## Dépannage
 
 | Symptôme | Solution |

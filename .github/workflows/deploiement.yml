@@ -1,16 +1,19 @@
 # Tests puis déploiement automatique sur l'hébergement cPanel de MAAM INGÉNIERIE.
-# Déclenché à chaque push sur « main » (ou manuellement : onglet Actions > Run workflow).
+# « maintenance » : branche de travail, tests seulement (rien ne part sur le site).
+# « main » : site officiel, tests puis mise en ligne (ou manuellement : Actions > Run workflow).
 # Mise en place : docs/DEPLOIEMENT_CPANEL.md
 
 name: Tests et déploiement
 
 on:
   push:
+    branches: [main, maintenance]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploiement-production
+  group: deploiement-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
