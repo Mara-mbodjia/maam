@@ -5,7 +5,7 @@
             <img src="{{ media_url($service->image, 800) }}" alt="" width="800" height="500" loading="lazy" decoding="async" class="h-full w-full object-cover">
         </div>
     @endif
-    <div class="flex flex-1 flex-col border border-t-0 border-trait p-6 sm:p-7 {{ $image && $service->image ? '' : 'border-t' }}">
+    <div class="flex flex-1 flex-col border border-trait p-6 sm:p-7 {{ $image && $service->image ? 'border-t-0' : '' }}">
         <x-icone :nom="$service->icone" class="size-11" />
         <h3 class="mt-5 text-xl font-bold">{{ $service->titre }}</h3>
         <span class="filet mt-3"></span>

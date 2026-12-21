@@ -51,7 +51,7 @@ class DemandeController extends Controller
                 'telephone' => $data['telephone'],
                 'email' => $data['email'],
                 'type_ouvrage' => $data['type_ouvrage'],
-                'adresse_batiment' => $data['adresse_batiment'],
+                'adresse_batiment' => $data['adresse_batiment'] ?? null,
                 'motif' => $data['motif'],
                 'service_id' => $slugService ? Service::query()->where('slug', $slugService)->value('id') : null,
                 'message' => $data['message'],

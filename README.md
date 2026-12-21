@@ -17,7 +17,7 @@ Site du bureau d'études structures **MAAM INGÉNIERIE** (Yoff Cité Biagui, Dak
 | Mentions légales, confidentialité | `/mentions-legales`, `/politique-de-confidentialite` |
 | Plan du site, robots | `/sitemap.xml`, `/robots.txt` |
 
-Les textes proviennent du document officiel `02_MAAM_Textes_site_internet`. Les informations manquantes (téléphone, e-mail, WhatsApp, photo de la fondatrice, mentions légales) apparaissent comme **« À communiquer » / « [à compléter] »** et se renseignent dans l'administration.
+Les textes proviennent du document officiel `02_MAAM_Textes_site_internet`. Le téléphone et le WhatsApp, non communiqués, apparaissent comme **« À communiquer »** et se renseignent dans l'administration (Paramètres). NINEA et RCCM : à ajouter aux mentions légales dès qu'ils seront attribués.
 
 ## Démarrer en local (sans Docker)
 
@@ -62,5 +62,5 @@ docker compose --env-file .env.docker --profile dev up -d --build
 
 - Le logo officiel (`public/images/logos/`) ne doit jamais être redessiné, déformé ou modifié.
 - Aucun contenu commercial, prix, référence, garantie ou certification non validé par MAAM INGÉNIERIE.
-- Les photos actuelles sont des **illustrations sous licence libre** (Wikimedia Commons, crédits dans les mentions légales) et ne représentent pas des missions de MAAM : à remplacer par les photos de chantiers de MAAM dès que possible.
+- Le site est livré **sans photos** : elles s'ajoutent dans l'administration (Pages, Services, Paramètres > Fondatrice) et chaque emplacement n'apparaît que s'il est rempli.
 - Les comptes (domaine, hébergement, e-mail, GitHub) doivent appartenir à MAAM INGÉNIERIE.

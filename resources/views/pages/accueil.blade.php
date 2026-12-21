@@ -22,6 +22,11 @@
                 @if($page->image)
                     <img src="{{ media_url($page->image) }}" srcset="{{ media_srcset($page->image) }}" sizes="(min-width: 1024px) 50vw, 100vw"
                          alt="{{ $page->c('hero_alt', '') }}" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover">
+                @else
+                    {{-- Sans photo : icône officielle de la marque --}}
+                    <div class="absolute inset-0 flex items-center justify-center pb-16">
+                        <img src="{{ asset('images/logos/MAAM_icone_detaillee_couleur.svg') }}" alt="" class="w-40 sm:w-56 lg:w-72">
+                    </div>
                 @endif
                 {{-- Le tirant : élément de la marque, en bas de l'image --}}
                 <div class="absolute inset-x-0 bottom-10 h-6" aria-hidden="true">
@@ -35,7 +40,7 @@
 
     {{-- 2. Expertise : bâtiments existants --}}
     <section class="bg-sable py-20 sm:py-28" aria-labelledby="expertise-titre">
-        <div class="conteneur grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+        <div @class(['conteneur', 'grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20' => $page->c('expertise.image')])>
             @if($page->c('expertise.image'))
                 <div class="reveal order-2 lg:order-1">
                     <img src="{{ media_url($page->c('expertise.image'), 800) }}" srcset="{{ media_srcset($page->c('expertise.image')) }}" sizes="(min-width: 1024px) 45vw, 100vw"
@@ -156,17 +161,12 @@
 
     {{-- 6. La fondatrice --}}
     <section class="bg-sable py-20 sm:py-28" aria-labelledby="fondatrice-titre">
-        <div class="conteneur grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <div class="reveal">
-                @if($settings->fondatrice_photo)
+        <div @class(['conteneur', 'grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20' => $settings->fondatrice_photo])>
+            @if($settings->fondatrice_photo)
+                <div class="reveal">
                     <img src="{{ media_url($settings->fondatrice_photo, 800) }}" alt="Portrait de {{ $settings->fondatrice_nom }}" loading="lazy" class="aspect-[4/5] w-full max-w-sm object-cover">
-                @else
-                    <div class="flex aspect-[4/5] w-full max-w-sm flex-col items-center justify-center gap-4 border border-dashed border-acier/40 bg-white p-8 text-center">
-                        <img src="{{ asset('images/logos/MAAM_icone_detaillee_couleur.svg') }}" alt="" width="96" height="96" class="w-24" loading="lazy">
-                        <p class="text-sm text-acier">Photo de la fondatrice à ajouter dans l’espace d’administration.</p>
-                    </div>
-                @endif
-            </div>
+                </div>
+            @endif
             <div class="reveal">
                 <p class="surtitre">{{ $page->c('fondatrice.titre') }}</p>
                 <h2 id="fondatrice-titre" class="titre-section mt-4">{{ $settings->fondatrice_nom }}</h2>

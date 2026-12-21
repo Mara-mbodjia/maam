@@ -87,7 +87,7 @@
             @if($etapes->isNotEmpty())
                 <section class="reveal" aria-labelledby="deroulement">
                     <h2 id="deroulement" class="intertitre text-2xl">{{ $service->etapes_titre ?: 'Déroulement de l’intervention' }}</h2>
-                    <ol class="mt-8 space-y-6">
+                    <ul role="list" class="mt-8 space-y-6">
                         @foreach($etapes as $i => $etape)
                             <li class="grid gap-5 border border-trait p-6 sm:grid-cols-[auto_1fr] sm:p-8">
                                 @if($etapes->count() > 1)
@@ -101,7 +101,7 @@
                                 </div>
                             </li>
                         @endforeach
-                    </ol>
+                    </ul>
                 </section>
             @endif
 

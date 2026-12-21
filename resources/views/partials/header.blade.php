@@ -29,7 +29,6 @@
                     </ul>
                 </div>
             </div>
-            <a href="{{ route('demande') }}" class="{{ $lien }} {{ $actif('demande') }}" @if(request()->routeIs('demande')) aria-current="page" @endif>Demander un avis</a>
         </nav>
 
         <div class="flex items-center gap-3">
@@ -55,7 +54,6 @@
                         @endforeach
                     </ul>
                 </li>
-                <li><a href="{{ route('demande') }}" class="block py-4 text-lg font-semibold">Demander un avis</a></li>
             </ul>
             <a href="{{ route('demande') }}" class="btn btn-primaire mt-6 w-full">Demander un avis</a>
         </nav>

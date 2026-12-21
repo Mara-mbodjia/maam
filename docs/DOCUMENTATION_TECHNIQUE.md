@@ -24,10 +24,9 @@ app/
   Filament/           Ressources Services, Demandes, Pages, Documents, Administrateurs ;
                       page Paramètres ; widgets du tableau de bord
 config/maam.php       réglages du formulaire, anti-spam, 2FA, premier admin
-database/seeders/     ContenuSiteSeeder : textes officiels, services, photos (idempotent)
+database/seeders/     ContenuSiteSeeder : textes officiels et services (idempotent)
 resources/views/      layouts, partials (en-tête, pied), components, pages, emails
 resources/css|js      charte (couleurs, Montserrat), menu, comparateur avant/après, formulaire
-resources/photo-credits.json   auteurs et licences des photos d'illustration
 docker/               php.ini, php-fpm, nginx, entrypoint
 ```
 
@@ -41,7 +40,7 @@ docker/               php.ini, php-fpm, nginx, entrypoint
 
 ## 4. Formulaire « Demander un avis »
 
-1. Validation (`DemandeRequest`) : nom, téléphone, e-mail, type d'ouvrage, adresse, motif, message, 1 à 5 photos JPG/PNG/WebP de 10 Mo maximum (facultatives pour une construction neuve), consentement.
+1. Validation (`DemandeRequest`) : nom, téléphone, e-mail, type d'ouvrage, motif, message, adresse (facultative), 0 à 5 photos JPG/PNG/WebP de 10 Mo maximum, consentement.
 2. Anti-spam : champ piège invisible, délai minimum de 4 s (jeton chiffré), limite de 5 envois par heure et par IP, Cloudflare Turnstile en option.
 3. Enregistrement en transaction ; photos ré-encodées en JPEG (suppression des métadonnées EXIF/GPS) dans `storage/app/private/demandes/{id}` — jamais accessibles publiquement ; l'admin les voit via des liens signés valables 30 minutes.
 4. E-mail à MAAM (photos jointes, réponse directe au demandeur). **Si cet envoi échoue, aucun message de confirmation n'est affiché** : le visiteur est invité à réessayer ou à appeler ; la demande reste enregistrée dans l'admin.

@@ -46,7 +46,7 @@ class SiteController extends Controller
 
     public function legal(string $cle)
     {
-        return view('pages.legal', ['page' => Page::cle($cle), 'credits' => $cle === 'mentions-legales' ? $this->creditsPhotos() : []]);
+        return view('pages.legal', ['page' => Page::cle($cle)]);
     }
 
     public function plaquette(): StreamedResponse
@@ -55,15 +55,5 @@ class SiteController extends Controller
         abort_unless($path && Storage::disk('public')->exists($path), 404);
 
         return Storage::disk('public')->download($path, 'MAAM-INGENIERIE-plaquette.pdf');
-    }
-
-    /** Crédits des photos d'illustration encore utilisées sur le site (licences Creative Commons). */
-    private function creditsPhotos(): array
-    {
-        $credits = json_decode(file_get_contents(resource_path('photo-credits.json')), true) ?? [];
-        $utilisees = collect([Page::query()->pluck('image'), Page::query()->pluck('contenu'), Service::query()->pluck('image')])
-            ->flatten()->filter()->map(fn ($v) => is_string($v) ? $v : json_encode($v, JSON_UNESCAPED_SLASHES))->implode(' ');
-
-        return collect($credits)->filter(fn ($c, $cle) => str_contains($utilisees, "site/{$cle}-1600"))->values()->all();
     }
 }

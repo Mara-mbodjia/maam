@@ -21,7 +21,7 @@
                     <p class="surtitre">Également</p>
                     <div class="mt-6 grid gap-6 lg:grid-cols-2">
                         @foreach($secondaires as $service)
-                            <article class="carte-service reveal group relative grid overflow-hidden border border-trait sm:grid-cols-[0.9fr_1.1fr]">
+                            <article @class(['carte-service reveal group relative grid overflow-hidden border border-trait', 'sm:grid-cols-[0.9fr_1.1fr]' => $service->image])>
                                 @if($service->image)
                                     <div class="aspect-[16/10] overflow-hidden sm:aspect-auto"><img src="{{ media_url($service->image, 800) }}" alt="" loading="lazy" class="h-full w-full object-cover"></div>
                                 @endif

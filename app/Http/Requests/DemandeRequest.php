@@ -16,18 +16,16 @@ class DemandeRequest extends FormRequest
     public function rules(): array
     {
         $max = config('maam.photos_max');
-        // Les photos sont demandées (1 à 5), sauf pour une construction neuve où il n'y a pas encore d'ouvrage.
-        $photosRequises = $this->input('motif') !== 'construction_neuve';
 
         return [
             'nom' => ['required', 'string', 'max:120'],
             'telephone' => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s-]{7,30}$/'],
             'email' => ['required', 'email:rfc', 'max:160'],
             'type_ouvrage' => ['required', Rule::in(array_keys(Demande::TYPES_OUVRAGE))],
-            'adresse_batiment' => ['required', 'string', 'max:255'],
+            'adresse_batiment' => ['nullable', 'string', 'max:255'],
             'motif' => ['required', Rule::in(array_keys(Demande::MOTIFS))],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
-            'photos' => [$photosRequises ? 'required' : 'nullable', 'array', 'min:1', "max:{$max}"],
+            'photos' => ['nullable', 'array', "max:{$max}"],
             'photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.config('maam.photo_max_ko'), 'dimensions:min_width=200,min_height=200,max_width=12000,max_height=12000'],
             'consentement' => ['accepted'],
         ];
@@ -53,7 +51,6 @@ class DemandeRequest extends FormRequest
     {
         return [
             'required' => 'Le champ « :attribute » est obligatoire.',
-            'photos.required' => 'Joignez au moins une photo (5 au maximum).',
             'photos.max' => 'Vous pouvez joindre 5 photos au maximum.',
             'photos.*.mimes' => 'Chaque photo doit être au format JPG, PNG ou WebP.',
             'photos.*.mimetypes' => 'Chaque photo doit être au format JPG, PNG ou WebP.',

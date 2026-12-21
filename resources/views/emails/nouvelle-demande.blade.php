@@ -8,7 +8,7 @@
     'Téléphone' => $demande->telephone,
     'E-mail' => $demande->email,
     'Type d’ouvrage' => $demande->typeOuvrageLibelle(),
-    'Adresse du bâtiment' => $demande->adresse_batiment,
+    'Adresse du bâtiment' => $demande->adresse_batiment ?: 'Non précisée',
     'Motif' => $demande->motifLibelle(),
     'Reçue le' => $demande->created_at->timezone('Africa/Dakar')->format('d/m/Y à H:i'),
 ] as $libelle => $valeur)

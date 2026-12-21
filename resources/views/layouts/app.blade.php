@@ -43,7 +43,7 @@
         'email' => $settings->email_contact ?: null,
         'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Yoff Cité Biagui', 'addressLocality' => 'Dakar', 'addressCountry' => 'SN'],
         'areaServed' => ['@type' => 'Country', 'name' => 'Sénégal'],
-        'founder' => ['@type' => 'Person', 'name' => $settings->fondatrice_nom, 'jobTitle' => 'Ingénieure structure'],
+        'founder' => ['@type' => 'Person', 'name' => $settings->fondatrice_nom, 'jobTitle' => $settings->fondatrice_titre],
         'knowsAbout' => ['Diagnostic structurel', 'Réhabilitation de bâtiments', 'Calcul de structures', 'Renforcement structurel', 'Surélévation'],
         'sameAs' => array_values(array_filter([$settings->linkedin_url])),
     ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>

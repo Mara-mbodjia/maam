@@ -80,17 +80,42 @@ class SiteTest extends TestCase
         config(['maam.email_reception' => null]);
 
         $this->post('/demander-un-avis', $this->donnees())->assertSessionHas('echec_envoi')->assertSessionMissing('demande_envoyee');
+        $this->withSession(['echec_envoi' => true])->get('/demander-un-avis')->assertSee('Merci de réessayer dans quelques minutes.')->assertDontSee('@endif');
+        $this->flushSession()->get('/demander-un-avis')->assertDontSee('Merci de réessayer');
         $this->assertFalse(Demande::query()->sole()->email_maam_envoye);
     }
 
-    public function test_photos_obligatoires_et_limitees_a_cinq(): void
+    public function test_photos_limitees_a_cinq(): void
     {
         Mail::fake();
-        $this->post('/demander-un-avis', $this->donnees(['photos' => []]))->assertSessionHasErrors('photos');
         $six = array_map(fn ($i) => UploadedFile::fake()->image("p{$i}.jpg", 400, 400), range(1, 6));
         $this->post('/demander-un-avis', $this->donnees(['photos' => $six]))->assertSessionHasErrors('photos');
         $this->post('/demander-un-avis', $this->donnees(['photos' => [UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf')]]))->assertSessionHasErrors('photos.0');
         $this->assertSame(0, Demande::query()->count());
+    }
+
+    public function test_photos_et_adresse_facultatives(): void
+    {
+        Mail::fake();
+        $donnees = $this->donnees(['adresse_batiment' => '']);
+        unset($donnees['photos']);
+        $this->post('/demander-un-avis', $donnees)->assertSessionHasNoErrors()->assertSessionHas('demande_envoyee');
+
+        $demande = Demande::query()->sole();
+        $this->assertNull($demande->adresse_batiment);
+        $this->assertStringContainsString('Non précisée', (new NouvelleDemandeMail($demande))->render());
+        $this->assertStringNotContainsString('Adresse du bâtiment', (new AccuseReceptionMail($demande))->render());
+    }
+
+    public function test_aucune_directive_ni_mention_provisoire_visible(): void
+    {
+        foreach (['/', '/qui-sommes-nous', '/nos-services', '/nos-services/diagnostic-structurel', '/demander-un-avis', '/mentions-legales', '/politique-de-confidentialite'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            foreach (['@endif', '@if(', 'à nouveau', 'provisoire', 'compléter', 'NINEA', 'Diakhaté', '.webp', 'Photo de la fondatrice'] as $interdit) {
+                $this->assertStringNotContainsString($interdit, $html, "{$interdit} visible sur {$url}");
+            }
+        }
+        $this->get('/mentions-legales')->assertSee('WANEKOO GROUP SAS')->assertSee('contact@maam-ingenierie.sn');
     }
 
     public function test_anti_spam(): void

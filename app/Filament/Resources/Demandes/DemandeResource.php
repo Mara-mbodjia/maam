@@ -78,7 +78,7 @@ class DemandeResource extends Resource
                 Grid::make(2)->schema([
                     TextEntry::make('motif')->label('Motif')->formatStateUsing(fn ($state, Demande $r) => $r->motifLibelle())->badge(),
                     TextEntry::make('type_ouvrage')->label('Type d’ouvrage')->formatStateUsing(fn ($state, Demande $r) => $r->typeOuvrageLibelle()),
-                    TextEntry::make('adresse_batiment')->label('Adresse du bâtiment')->columnSpanFull(),
+                    TextEntry::make('adresse_batiment')->label('Adresse du bâtiment')->placeholder('Non précisée')->columnSpanFull(),
                     TextEntry::make('service.titre')->label('Prestation associée')->placeholder('Non déterminée'),
                     TextEntry::make('created_at')->label('Reçue le')->dateTime('d/m/Y à H:i', 'Africa/Dakar'),
                 ]),

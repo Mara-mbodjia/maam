@@ -17,7 +17,7 @@
 
     {{-- Processus de prise de contact --}}
     <section class="border-b border-trait bg-sable" aria-label="Comment se passe votre demande">
-        <ol class="conteneur grid gap-6 py-10 sm:grid-cols-3">
+        <ul role="list" class="conteneur grid gap-6 py-10 sm:grid-cols-3">
             @foreach($page->c('processus', []) as $i => $etape)
                 <li class="flex gap-4">
                     <span class="flex size-10 shrink-0 items-center justify-center bg-marine font-extrabold text-white">{{ $i + 1 }}</span>
@@ -27,7 +27,7 @@
                     </div>
                 </li>
             @endforeach
-        </ol>
+        </ul>
     </section>
 
     <div class="conteneur grid gap-14 py-14 sm:py-20 lg:grid-cols-[1fr_360px] lg:gap-16">
@@ -46,7 +46,7 @@
                 @if(session('echec_envoi'))
                     <div class="mt-6 border-l-4 border-terre bg-[#fbeee8] p-5" role="alert">
                         <p class="font-bold">Votre demande n’a pas pu être transmise.</p>
-                        <p class="mt-1">Merci de réessayer dans quelques minutes@if($tel || $wa) ou de nous contacter directement par téléphone ou WhatsApp@endif. Vos photos doivent être jointes à nouveau.</p>
+                        <p class="mt-1">Merci de réessayer dans quelques minutes{{ $tel || $wa ? ' ou de nous contacter directement par téléphone ou WhatsApp' : '' }}.</p>
                     </div>
                 @endif
                 @error('formulaire')
@@ -105,8 +105,8 @@
                             @error('motif')<p id="motif-erreur" class="mt-1.5 text-sm font-semibold text-terre">{{ $message }}</p>@enderror
                         </div>
                         <div class="sm:col-span-2">
-                            <label for="adresse_batiment" class="label">Adresse du bâtiment <span class="text-terre">*</span></label>
-                            <input id="adresse_batiment" name="adresse_batiment" type="text" autocomplete="street-address" required maxlength="255" placeholder="Quartier, ville" value="{{ old('adresse_batiment') }}" class="champ" {!! $erreur('adresse_batiment') !!}>
+                            <label for="adresse_batiment" class="label">Adresse du bâtiment <span class="font-normal text-acier">(facultatif)</span></label>
+                            <input id="adresse_batiment" name="adresse_batiment" type="text" autocomplete="street-address" maxlength="255" placeholder="Quartier, ville" value="{{ old('adresse_batiment') }}" class="champ" {!! $erreur('adresse_batiment') !!}>
                             @error('adresse_batiment')<p id="adresse_batiment-erreur" class="mt-1.5 text-sm font-semibold text-terre">{{ $message }}</p>@enderror
                         </div>
                         <div class="sm:col-span-2">
@@ -115,7 +115,7 @@
                             @error('message')<p id="message-erreur" class="mt-1.5 text-sm font-semibold text-terre">{{ $message }}</p>@enderror
                         </div>
                         <div class="sm:col-span-2">
-                            <span class="label">Photos (1 à 5) <span class="text-terre">*</span></span>
+                            <span class="label">Photos <span class="font-normal text-acier">(facultatif, 5 au maximum)</span></span>
                             <label for="photos" class="mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[#c9c3b8] bg-sable/60 px-6 py-8 text-center transition-colors hover:border-marine">
                                 <svg class="size-9 text-terre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
                                 <span class="font-semibold">Ajouter des photos</span>
