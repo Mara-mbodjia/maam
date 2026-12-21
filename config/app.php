@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => 'MAAM INGÉNIERIE', // fixe : un .env mal encodé abîmerait l'accent
 
     /*
     |--------------------------------------------------------------------------
