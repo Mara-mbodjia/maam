@@ -34,14 +34,14 @@ docker/               php.ini, php-fpm, nginx, entrypoint
 
 - `site_settings` : une ligne — coordonnées, e-mail de réception, fondatrice, plaquette, SEO par défaut, mesure d'audience. Mise en cache, cache vidé à chaque enregistrement.
 - `pages` : une ligne par page (`cle`), titres, image, champs SEO et contenu structuré en JSON (`contenu`).
-- `services` : fiches services (texte, étapes, problématiques, profils, FAQ, image, ordre, publication). `est_principal = false` pour « Études de structures neuves » (offre secondaire, absente de l'accueil).
+- `services` : fiches services (texte, étapes, problématiques, profils, FAQ, image, ordre, publication). `est_principal = false` pour « Études de structures neuves » (fiche dépubliée au lancement, à republier dans l'admin).
 - `demandes` + `demande_photos` : demandes reçues, statut (`nouvelle`, `en_cours`, `traitee`, `cloturee`), notes internes, traces d'envoi des e-mails.
 - `documents` : fichiers et images mis à disposition depuis l'administration.
 
 ## 4. Formulaire « Demander un avis »
 
 1. Validation (`DemandeRequest`) : nom, téléphone, e-mail, type d'ouvrage, motif, message, adresse (facultative), 0 à 5 photos JPG/PNG/WebP de 10 Mo maximum, consentement.
-2. Anti-spam : champ piège invisible, délai minimum de 4 s (jeton chiffré), limite de 5 envois par heure et par IP, Cloudflare Turnstile en option.
+2. Anti-spam (`app/Support/AntiSpam.php`) : champ piège, jeton chiffré à usage unique (4 s à 24 h), 5 envois par heure et par IP, 3 par jour et par e-mail, doublons, liens (2 maximum), balises, alphabets cyrillique et asiatiques, adresses jetables, domaine e-mail inexistant, Cloudflare Turnstile en option.
 3. Enregistrement en transaction ; photos ré-encodées en JPEG (suppression des métadonnées EXIF/GPS) dans `storage/app/private/demandes/{id}` — jamais accessibles publiquement ; l'admin les voit via des liens signés valables 30 minutes.
 4. E-mail à MAAM (photos jointes, réponse directe au demandeur). **Si cet envoi échoue, aucun message de confirmation n'est affiché** : le visiteur est invité à réessayer ou à appeler ; la demande reste enregistrée dans l'admin.
 5. Accusé de réception au demandeur (un échec est journalisé sans bloquer).
@@ -63,7 +63,7 @@ docker/               php.ini, php-fpm, nginx, entrypoint
 
 ## 7. Tests
 
-`php artisan test` (SQLite en mémoire) : pages publiques, absence de l'offre secondaire sur l'accueil, envoi complet d'une demande avec photos et e-mails, absence de confirmation si l'e-mail n'a pas pu partir, règles des photos, anti-spam, protection de l'admin.
+`php artisan test` (SQLite en mémoire) : pages publiques, structures neuves masquées, envoi complet d'une demande avec photos et e-mails, absence de confirmation si l'e-mail n'a pas pu partir, règles des photos, anti-spam, protection de l'admin.
 
 ## 8. Points à compléter par MAAM INGÉNIERIE
 

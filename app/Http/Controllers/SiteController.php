@@ -36,7 +36,10 @@ class SiteController extends Controller
 
     public function service(Service $service)
     {
-        abort_unless($service->est_publie, 404);
+        // Service masqué dans l'admin : retour à la liste (redirection temporaire, il peut être republié)
+        if (! $service->est_publie) {
+            return redirect()->route('services');
+        }
 
         return view('pages.service', [
             'service' => $service,

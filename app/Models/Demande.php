@@ -50,6 +50,14 @@ class Demande extends Model
         return array_map(fn ($m) => $m[0], self::MOTIFS);
     }
 
+    /** Motifs proposés sur le site : sans ceux dont la prestation est masquée dans l'admin. */
+    public static function motifsProposes(): array
+    {
+        $masques = Service::query()->where('est_publie', false)->pluck('slug')->all();
+
+        return array_map(fn ($m) => $m[0], array_filter(self::MOTIFS, fn ($m) => ! in_array($m[1], $masques, true)));
+    }
+
     public function photos(): HasMany
     {
         return $this->hasMany(DemandePhoto::class);

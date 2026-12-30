@@ -15,7 +15,7 @@
                 <p class="texte text-lg">{{ $page->c('mission.texte') }}</p>
                 <div class="encadre mt-8">
                     <p class="font-semibold">Présentation de MAAM INGÉNIERIE</p>
-                    <p class="mt-2 text-acier">Bureau d’études techniques en calcul de structures, spécialiste de la réhabilitation des bâtiments existants. MAAM INGÉNIERIE réalise aussi des études de structures neuves.</p>
+                    <p class="mt-2 text-acier">Bureau d’études techniques en calcul de structures, spécialiste de la réhabilitation des bâtiments existants.</p>
                 </div>
             </div>
         </div>

@@ -98,7 +98,7 @@
                             <label for="motif" class="label">Motif de la demande <span class="text-terre">*</span></label>
                             <select id="motif" name="motif" required class="champ" {!! $erreur('motif') !!}>
                                 <option value="">Choisir…</option>
-                                @foreach(\App\Models\Demande::motifOptions() as $cle => $libelle)
+                                @foreach(\App\Models\Demande::motifsProposes() as $cle => $libelle)
                                     <option value="{{ $cle }}" @selected(old('motif', $motifPreselectionne) === $cle)>{{ $libelle }}</option>
                                 @endforeach
                             </select>

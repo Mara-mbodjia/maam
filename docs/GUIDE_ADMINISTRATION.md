@@ -41,7 +41,7 @@ Photos : privilégier des photos réelles de chantiers MAAM, au format paysage, 
 
 - **Ordre** : glisser-déposer dans la liste.
 - **Publié** : masque ou affiche un service sur le site.
-- **Service principal** : affiché sur l'accueil (l'offre « Études de structures neuves » est volontairement secondaire).
+- **Service principal** : affiché sur l'accueil (la fiche « Études de structures neuves » est masquée ; pour la remettre en ligne, activer sa publication).
 - Éviter de modifier l'**adresse de la page** d'un service déjà en ligne (les liens Google seraient perdus).
 
 ## 6. Images et documents

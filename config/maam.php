@@ -15,6 +15,17 @@ return [
     // Limite d'envois par adresse IP et par heure
     'demandes_par_heure' => (int) env('MAAM_DEMANDES_PAR_HEURE', 5),
 
+    // Limite de demandes par adresse e-mail et par jour (évite aussi d'inonder un tiers d'accusés de réception)
+    'demandes_par_email_jour' => 3,
+
+    // Vérifie que le domaine de l'adresse e-mail existe (désactivé pendant les tests)
+    'verifier_domaine_email' => (bool) env('MAAM_VERIFIER_DOMAINE_EMAIL', true),
+
+    // Fournisseurs d'adresses jetables refusés
+    'emails_jetables' => ['mailinator.com', 'yopmail.com', 'yopmail.fr', 'guerrillamail.com', 'sharklasers.com', '10minutemail.com',
+        'temp-mail.org', 'tempmail.com', 'trashmail.com', 'getnada.com', 'dispostable.com', 'maildrop.cc', 'throwawaymail.com',
+        'mohmal.com', 'fakeinbox.com', 'mintemail.com', 'moakt.com', 'emailondeck.com', 'jetable.org', 'mytemp.email'],
+
     // Délai minimum (secondes) entre l'affichage du formulaire et l'envoi (anti-robot)
     'delai_min_secondes' => 4,
 

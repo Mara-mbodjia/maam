@@ -8,7 +8,7 @@
     <div class="conteneur flex h-[4.5rem] items-center justify-between gap-6 lg:h-20">
         {{-- Logo petit format couleur, sur fond blanc, zone de protection respectée --}}
         <a href="{{ route('accueil') }}" class="shrink-0 py-3" aria-label="MAAM INGÉNIERIE, retour à l’accueil">
-            <img src="{{ asset('images/logos/MAAM_logo_petit-format_couleur.svg') }}" alt="MAAM INGÉNIERIE" width="150" height="40" class="h-9 w-auto lg:h-10">
+            <img src="{{ asset('images/logos/MAAM_logo_petit-format_couleur.svg') }}" alt="Logo MAAM INGÉNIERIE" width="150" height="40" class="h-9 w-auto lg:h-10">
         </a>
 
         <nav aria-label="Navigation principale" class="hidden items-center gap-6 lg:flex xl:gap-8">

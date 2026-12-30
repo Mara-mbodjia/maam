@@ -9,16 +9,14 @@ use App\Models\Demande;
 use App\Models\Page;
 use App\Models\Service;
 use App\Models\SiteSetting;
+use App\Support\AntiSpam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Intervention\Image\Encoders\JpegEncoder;
 use Intervention\Image\Laravel\Facades\Image;
 use Throwable;
@@ -34,9 +32,9 @@ class DemandeController extends Controller
         ]);
     }
 
-    public function store(DemandeRequest $request)
+    public function store(DemandeRequest $request, AntiSpam $antiSpam)
     {
-        $this->verifierAntiSpam($request);
+        $antiSpam->verifier($request);
 
         $settings = SiteSetting::current();
         $destinataire = $settings->emailReception();
@@ -95,50 +93,9 @@ class DemandeController extends Controller
             Log::warning('Demande d’avis : échec de l’accusé de réception', ['demande' => $demande->reference, 'erreur' => $e->getMessage()]);
         }
 
-        RateLimiter::hit($this->cleLimite($request), 3600);
+        $antiSpam->enregistrer($request);
 
         return redirect()->to(route('demande').'#confirmation')->with('demande_envoyee', $demande->reference);
-    }
-
-    private function verifierAntiSpam(DemandeRequest $request): void
-    {
-        $refus = fn (string $message) => throw ValidationException::withMessages(['formulaire' => $message]);
-
-        // Pot de miel : champ invisible que seuls les robots remplissent
-        if (filled($request->input('site_web'))) {
-            $refus('Votre demande n’a pas pu être envoyée.');
-        }
-
-        // Délai minimal entre l'affichage et l'envoi
-        try {
-            $affiche = (int) Crypt::decryptString((string) $request->input('_jeton'));
-        } catch (Throwable) {
-            $affiche = 0;
-        }
-        if (! $affiche || now()->timestamp - $affiche < config('maam.delai_min_secondes')) {
-            $refus('Votre demande n’a pas pu être envoyée. Merci de réessayer.');
-        }
-
-        if (RateLimiter::tooManyAttempts($this->cleLimite($request), config('maam.demandes_par_heure'))) {
-            $refus('Trop de demandes envoyées depuis cette connexion. Merci de nous appeler ou de réessayer plus tard.');
-        }
-
-        // Cloudflare Turnstile, si configuré
-        if ($secret = config('maam.turnstile_secret_key')) {
-            $ok = rescue(fn () => Http::asForm()->timeout(8)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'secret' => $secret,
-                'response' => $request->input('cf-turnstile-response'),
-                'remoteip' => $request->ip(),
-            ])->json('success'), false);
-            if (! $ok) {
-                $refus('La vérification anti-robot a échoué. Merci de réessayer.');
-            }
-        }
-    }
-
-    private function cleLimite(Request $request): string
-    {
-        return 'demande:'.$request->ip();
     }
 
     private function motifDepuisService(?string $slug): ?string

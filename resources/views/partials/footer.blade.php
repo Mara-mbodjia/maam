@@ -2,7 +2,7 @@
     <div class="conteneur grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
             {{-- Logo principal, version fond bleu --}}
-            <img src="{{ asset('images/logos/MAAM_logo_principal_fond-bleu.svg') }}" alt="MAAM INGÉNIERIE" width="220" height="70" class="h-auto w-[210px]" loading="lazy">
+            <img src="{{ asset('images/logos/MAAM_logo_principal_fond-bleu.svg') }}" alt="Logo MAAM INGÉNIERIE" width="220" height="70" class="h-auto w-[210px]" loading="lazy">
             <p class="mt-6 max-w-xs text-[0.95rem] text-white/80">Bureau d’études structures, spécialiste de la réhabilitation des bâtiments existants.</p>
         </div>
         <div>

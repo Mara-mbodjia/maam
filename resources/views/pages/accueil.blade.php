@@ -25,7 +25,7 @@
                 @else
                     {{-- Sans photo : icône officielle de la marque --}}
                     <div class="absolute inset-0 flex items-center justify-center pb-16">
-                        <img src="{{ asset('images/logos/MAAM_icone_detaillee_couleur.svg') }}" alt="" class="w-40 sm:w-56 lg:w-72">
+                        <img src="{{ asset('images/logos/MAAM_icone_detaillee_couleur.svg') }}" alt="Logo MAAM INGÉNIERIE" class="w-40 sm:w-56 lg:w-72">
                     </div>
                 @endif
                 {{-- Le tirant : élément de la marque, en bas de l'image --}}

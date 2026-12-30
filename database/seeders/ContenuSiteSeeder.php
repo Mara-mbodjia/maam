@@ -126,7 +126,7 @@ class ContenuSiteSeeder extends Seeder
                 'titre' => 'Nos services',
                 'sous_titre' => 'Des études structurelles adaptées à chaque étape de la vie de votre bâtiment.',
                 'seo_titre' => 'Nos services : diagnostic, restructuration, surélévation, renforcement',
-                'seo_description' => 'Diagnostic structurel, restructuration, surélévation et extension, capacité structurelle, renforcement et études de structures neuves, à Dakar et au Sénégal.',
+                'seo_description' => 'Diagnostic structurel, restructuration, surélévation et extension, capacité structurelle et renforcement de bâtiments existants, à Dakar et au Sénégal.',
                 'contenu' => [
                     'introduction' => 'Chaque mission commence par un échange pour comprendre votre besoin. Nous vous proposons ensuite un devis qui précise le périmètre, les livrables, les limites et le délai. Pas de mauvaise surprise.',
                     'phrase_bas' => 'Vous ne savez pas quel service choisir ? Décrivez-nous votre situation, nous vous orientons.',
@@ -271,6 +271,7 @@ class ContenuSiteSeeder extends Seeder
                 'bon_a_savoir' => 'Les plans d’exécution ne sont pas inclus.',
                 'icone' => 'neuf',
                 'est_principal' => false,
+                'est_publie' => false, // masqué au lancement : MAAM se positionne sur l'existant
                 'seo_titre' => 'Études de structures neuves, calcul de structures au Sénégal',
                 'seo_description' => 'Conception et dimensionnement de la structure de bâtiments neufs en béton armé : note de calcul et plans de principe. Plans d’exécution non inclus.',
             ],
@@ -281,7 +282,7 @@ class ContenuSiteSeeder extends Seeder
     {
         return <<<'HTML'
 <h2>Éditeur du site</h2>
-<p>MAAM INGÉNIERIE, entreprise individuelle<br>Yoff Cité Biagui, Dakar, Sénégal<br>E-mail : <a href="mailto:contact@maam-ingenierie.sn">contact@maam-ingenierie.sn</a></p>
+<p>MAAM INGÉNIERIE, entreprise individuelle<br>Siège : Hann Maristes 1/B, villa n° F/6/A, Dakar, Sénégal<br>Bureau : Yoff Cité Biagui, Dakar, Sénégal<br>NINEA : 011165489<br>RCCM : SN.DKR.2024.A.16152<br>E-mail : <a href="mailto:contact@maam-ingenierie.sn">contact@maam-ingenierie.sn</a></p>
 <h2>Directrice de la publication</h2>
 <p>Ndella Diakhate Mbodji, gérante.</p>
 <h2>Hébergement</h2>

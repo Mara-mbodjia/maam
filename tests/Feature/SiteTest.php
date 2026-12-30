@@ -30,16 +30,30 @@ class SiteTest extends TestCase
     {
         foreach (['/', '/qui-sommes-nous', '/nos-services', '/nos-services/diagnostic-structurel', '/nos-services/restructuration',
             '/nos-services/surelevation-et-extension', '/nos-services/capacite-structurelle', '/nos-services/renforcement-structurel',
-            '/nos-services/etudes-de-structures-neuves', '/demander-un-avis', '/mentions-legales', '/politique-de-confidentialite',
+            '/demander-un-avis', '/mentions-legales', '/politique-de-confidentialite',
             '/sitemap.xml', '/robots.txt'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/page-inexistante')->assertNotFound();
     }
 
-    public function test_structures_neuves_pas_sur_l_accueil(): void
+    public function test_structures_neuves_masquees_partout(): void
     {
-        $this->get('/')->assertDontSee('Concevoir la structure de vos bâtiments neufs')->assertSee('Diagnostic structurel');
+        foreach (['/', '/qui-sommes-nous', '/nos-services', '/nos-services/restructuration', '/demander-un-avis', '/sitemap.xml'] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('structures neuves')->assertDontSee('structures-neuves')->assertDontSee('Construction neuve');
+        }
+        $this->get('/nos-services/etudes-de-structures-neuves')->assertRedirect('/nos-services');
+        $this->post('/demander-un-avis', $this->donnees(['motif' => 'construction_neuve']))->assertSessionHasErrors('motif');
+    }
+
+    public function test_logos_avec_texte_alternatif(): void
+    {
+        $html = $this->get('/')->getContent();
+        preg_match_all('/<img[^>]*logos[^>]*>/', $html, $logos);
+        $this->assertCount(3, $logos[0]);
+        foreach ($logos[0] as $img) {
+            $this->assertStringContainsString('alt="Logo MAAM INGÉNIERIE"', $img);
+        }
     }
 
     private function donnees(array $surcharge = []): array
@@ -111,11 +125,11 @@ class SiteTest extends TestCase
     {
         foreach (['/', '/qui-sommes-nous', '/nos-services', '/nos-services/diagnostic-structurel', '/demander-un-avis', '/mentions-legales', '/politique-de-confidentialite'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
-            foreach (['@endif', '@if(', 'à nouveau', 'provisoire', 'compléter', 'NINEA', 'Diakhaté', '.webp', 'Photo de la fondatrice'] as $interdit) {
+            foreach (['@endif', '@if(', 'à nouveau', 'provisoire', 'compléter', 'Diakhaté', '.webp', 'Photo de la fondatrice'] as $interdit) {
                 $this->assertStringNotContainsString($interdit, $html, "{$interdit} visible sur {$url}");
             }
         }
-        $this->get('/mentions-legales')->assertSee('WANEKOO GROUP SAS')->assertSee('contact@maam-ingenierie.sn');
+        $this->get('/mentions-legales')->assertSee('Hann Maristes 1/B, villa n° F/6/A')->assertSee('Bureau : Yoff')->assertSee('011165489')->assertSee('SN.DKR.2024.A.16152')->assertSee('WANEKOO GROUP SAS')->assertSee('contact@maam-ingenierie.sn');
     }
 
     public function test_anti_spam(): void
@@ -125,6 +139,41 @@ class SiteTest extends TestCase
         $this->post('/demander-un-avis', $this->donnees(['_jeton' => Crypt::encryptString((string) now()->timestamp)]))->assertSessionHasErrors('formulaire');
         $this->post('/demander-un-avis', $this->donnees(['consentement' => null]))->assertSessionHasErrors('consentement');
         Mail::assertNothingSent();
+    }
+
+    public function test_anti_spam_contenu(): void
+    {
+        Mail::fake();
+        foreach ([
+            ['message' => 'Offre https://a.test et https://b.test et www.c.test pour votre site'],
+            ['message' => 'Bonjour <a href="x">cliquez ici</a> pour en savoir plus'],
+            ['message' => 'Продвижение сайтов недорого, быстрый результат'],
+            ['nom' => 'Gagnez www.spam.test'],
+            ['email' => 'robot@yopmail.com'],
+        ] as $spam) {
+            $this->post('/demander-un-avis', $this->donnees($spam))->assertSessionHasErrors('formulaire');
+        }
+        $this->assertSame(0, Demande::query()->count());
+
+        // Un lien utile (photos, plan) reste accepté
+        $this->post('/demander-un-avis', $this->donnees(['message' => 'Mes plans sont ici : https://drive.google.com/abc']))->assertSessionHas('demande_envoyee');
+    }
+
+    public function test_anti_spam_repetitions(): void
+    {
+        Mail::fake();
+        $donnees = $this->donnees(['photos' => []]);
+        $this->post('/demander-un-avis', $donnees)->assertSessionHas('demande_envoyee');
+        $this->flushSession();
+        // Même formulaire renvoyé, puis même message depuis un autre formulaire et une autre adresse
+        $this->post('/demander-un-avis', ['message' => 'Un tout autre message ici.'] + $donnees)->assertSessionHasErrors('formulaire');
+        $this->post('/demander-un-avis', $this->donnees(['photos' => [], 'email' => 'autre@example.com']))->assertSessionHasErrors('formulaire');
+        // Trois demandes par adresse e-mail et par jour
+        foreach ([2, 3] as $i) {
+            $this->post('/demander-un-avis', $this->donnees(['photos' => [], 'message' => "Demande différente numéro {$i}"]))->assertSessionHasNoErrors();
+        }
+        $this->post('/demander-un-avis', $this->donnees(['photos' => [], 'message' => 'Demande différente numéro 4']))->assertSessionHasErrors('formulaire');
+        $this->assertSame(3, Demande::query()->count());
     }
 
     public function test_admin_protege(): void

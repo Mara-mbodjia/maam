@@ -23,7 +23,7 @@ class DemandeRequest extends FormRequest
             'email' => ['required', 'email:rfc', 'max:160'],
             'type_ouvrage' => ['required', Rule::in(array_keys(Demande::TYPES_OUVRAGE))],
             'adresse_batiment' => ['nullable', 'string', 'max:255'],
-            'motif' => ['required', Rule::in(array_keys(Demande::MOTIFS))],
+            'motif' => ['required', Rule::in(array_keys(Demande::motifsProposes()))],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
             'photos' => ['nullable', 'array', "max:{$max}"],
             'photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.config('maam.photo_max_ko'), 'dimensions:min_width=200,min_height=200,max_width=12000,max_height=12000'],
